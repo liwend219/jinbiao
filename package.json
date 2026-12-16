@@ -1,0 +1,23 @@
+{
+  "name": "jinbiao",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev:web": "npm run dev -w @jinbiao/web",
+    "dev:admin": "npm run dev -w @jinbiao/admin",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "preview:web": "npm run preview -w @jinbiao/web",
+    "preview:admin": "npm run preview -w @jinbiao/admin",
+    "setup:admin": "node scripts/setup-admin.mjs",
+    "test:cms": "node --test tests/cms.test.mjs",
+    "reset:admin": "node scripts/reset-admin.mjs"
+  }
+}

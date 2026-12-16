@@ -1,0 +1,8 @@
+<script setup lang="ts">
+const { getArticles, settings, enabled } = await usePortal()
+const certificates = computed(() => getArticles('qualifications'))
+const fields = computed(() => [{ key: 'name', title: '企业名称' }, { key: 'creditCode', title: '统一社会信用代码' }, { key: 'address', title: '注册地址' }, { key: 'businessScope', title: '经营范围' }].filter(field => enabled(`module.company`) && enabled(`company.${field.key}`)))
+const company = computed(() => getArticles('company')[0]?.fields || {})
+useSeoMeta({ title: () => `公司资质 · ${settings.value.siteName}` })
+</script>
+<template><PageFrame title="公司资质"><section class="static-page surface"><header class="page-heading"><h1>公司资质</h1><p>企业基本信息与资质证明展示。</p></header><dl v-if="fields.length" class="company-facts"><div v-for="field in fields" :key="field.key"><dt>{{ field.title }}</dt><dd>{{ company[field.key] || '待发布' }}</dd></div></dl><div class="prose"><h2>证照与资质</h2></div><div v-if="!certificates.length" class="empty-state certificate-empty"><SiteIcon name="shield" :size="44" /><h2>资质材料待发布</h2><p>暂无已发布证照，请通过联系页面了解咨询渠道。</p></div><div v-else class="certificate-grid"><section v-for="item in certificates" :key="item.id"><a v-if="item.image" :href="item.image" target="_blank" rel="noopener" :aria-label="`查看${item.title}大图`"><img :src="item.image" :alt="item.title" loading="lazy"></a><h2 v-if="item.title">{{ item.title }}</h2><p v-if="item.body" class="preserve-lines">{{ item.body }}</p><ul v-if="item.attachments.length"><li v-for="file in item.attachments" :key="file.id"><a :href="file.url" target="_blank" rel="noopener">{{ file.name }}</a></li></ul></section></div></section></PageFrame></template>
