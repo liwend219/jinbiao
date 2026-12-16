@@ -36,5 +36,25 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer); window.removeEventListe
     <div class="navigation-bar"><div class="container"><button class="mobile-menu-toggle" type="button" :aria-expanded="menuOpen" aria-controls="primary-navigation" @click="menuOpen = !menuOpen"><SiteIcon :name="menuOpen ? 'close' : 'menu'" />网站导航<SiteIcon name="chevron" :size="16" /></button><SiteNavigation :mobile-open="menuOpen" @navigate="menuOpen = false" /></div></div>
   </header>
   <main id="main-content" class="container main-content" tabindex="-1"><div v-if="portal.error.value" class="portal-error-note" role="alert">内容暂时无法加载，请稍后重试。<button type="button" class="button-secondary" @click="portal.refresh()">重新加载</button></div><slot /></main>
-  <footer class="site-footer"><div class="container footer-main"><div class="footer-brand"><div class="footer-brand-heading"><SiteLogo class="footer-logo" :source="portal.settings.value.logo" loading="lazy" /><strong v-if="enabled('site.siteName')">{{ siteName }}</strong></div><p v-if="enabled('site.description') && portal.settings.value.description">{{ portal.settings.value.description }}</p></div><div class="footer-links"><NuxtLink v-for="item in footerLinks" :key="item.path" :to="item.path">{{ item.title }}</NuxtLink></div><a class="back-top" href="#main-content"><SiteIcon name="up" :size="18" />返回顶部</a></div><div class="container footer-bottom"><span>© {{ siteName }}　版权所有</span><span v-if="enabled('site.registration')">{{ portal.settings.value.registration || '备案信息待配置' }}</span></div></footer>
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <div class="footer-brand">
+        <div class="footer-brand-heading">
+          <SiteLogo class="footer-logo" :source="portal.settings.value.logo" loading="lazy" />
+          <strong v-if="enabled('site.siteName')">{{ siteName }}</strong>
+        </div>
+        <p v-if="enabled('site.description') && portal.settings.value.description">{{ portal.settings.value.description }}</p>
+      </div>
+      <div class="footer-links">
+        <NuxtLink v-for="item in footerLinks" :key="item.path" :to="item.path">{{ item.title }}</NuxtLink>
+      </div>
+      <a class="back-top" href="#main-content"><SiteIcon name="up" :size="18" />返回顶部</a>
+    </div>
+    <div class="container footer-bottom">
+      <span>© {{ siteName }}　版权所有</span>
+      <a v-if="enabled('site.registration')" href="https://beian.miit.gov.cn" target="_blank" rel="noopener noreferrer">
+        {{ portal.settings.value.registration || '鄂ICP备2026076390' }}
+      </a>
+    </div>
+  </footer>
 </template>

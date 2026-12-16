@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="汇远思诚官网和内容管理后台在宝塔 Linux 面板上的生产部署、域名配置、前后台联通和故障排查手册。">
+  <title>官网与管理后台 · 宝塔部署手册</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #fff;
+      --background: #f1f5f6;
+      --ink: #162e39;
+      --muted: #49616c;
+      --line: #d7e3e7;
+      --accent: #006762;
+      --tint: #e8f4f1;
+      --notice: #fff6e1;
+      --notice-line: #ac740d;
+      --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 1rem; }
+    body { margin: 0; color: var(--ink); background: var(--background); font: 16px/1.7 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    a { color: var(--accent); text-underline-offset: .18em; }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    h1, h2, h3 { line-height: 1.28; margin: 0; }
+    p, ul, ol, figure { margin: .8rem 0; }
+    ul, ol { padding-inline-start: 1.6rem; }
+    li + li { margin-top: .3rem; }
+    code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
+    :not(pre) > code { background: #edf3f5; border-radius: 4px; padding: .12em .34em; }
+    pre { margin: .85rem 0 1rem; padding: .85rem 1rem; overflow-x: auto; background: #122c36; color: #f4fafb; border-radius: .45rem; line-height: 1.6; tab-size: 2; }
+    pre code { overflow-wrap: normal; }
+    .hero { background: #0d343c; color: #f2f8f9; padding: 3.2rem 1.4rem 2.8rem; }
+    .hero-inner, .layout, footer { max-width: 76rem; margin-inline: auto; }
+    .hero-inner { padding-inline: 1.4rem; }
+    .project { margin: 0 0 .6rem; color: #acd9d1; font-size: .95rem; font-weight: 650; letter-spacing: .08em; }
+    h1 { font-size: clamp(2rem, 5.4vw, 3.1rem); letter-spacing: -.035em; }
+    .hero p:last-child { max-width: 48rem; margin: .8rem 0 0; color: #d2e5e9; }
+    .layout { display: grid; grid-template-columns: 13.4rem minmax(0, 1fr); align-items: start; gap: 1.4rem; padding: 1.6rem 1.4rem 2.2rem; }
+    nav { position: sticky; top: 1rem; padding: 1.05rem 1rem; border-inline-start: 2px solid var(--line); }
+    nav h2 { font-size: 1rem; }
+    nav ul { padding: 0; margin: .55rem 0 0; list-style: none; }
+    nav li + li { margin-top: .2rem; }
+    nav a { display: block; color: var(--muted); padding: .22rem 0; text-decoration: none; font-size: .91rem; }
+    nav a:hover { color: var(--accent); text-decoration: underline; }
+    main { min-width: 0; background: var(--paper); padding: clamp(1.1rem, 3vw, 2.25rem); border: 1px solid var(--line); border-radius: .65rem; }
+    section + section { border-top: 1px solid var(--line); padding-top: 1.75rem; margin-top: 1.9rem; }
+    section h2 { font-size: clamp(1.4rem, 3vw, 1.8rem); }
+    section h3 { font-size: 1.12rem; margin-top: 1.3rem; }
+    .note { padding: .75rem .95rem; border-inline-start: 3px solid var(--accent); background: var(--tint); }
+    .notice { border-color: var(--notice-line); background: var(--notice); }
+    .table-scroll { overflow-x: auto; margin-block: .85rem; }
+    table { width: 100%; border-collapse: collapse; text-align: start; font-size: .93rem; }
+    th, td { text-align: start; padding: .52rem .7rem; vertical-align: top; border-bottom: 1px solid var(--line); }
+    th { background: var(--tint); font-weight: 650; }
+    tbody th { background: transparent; }
+    figure { padding: .9rem; background: var(--background); border: 1px solid var(--line); border-radius: .45rem; }
+    figcaption { font-weight: 700; margin-bottom: .58rem; }
+    .flow { list-style: none; padding: 0; margin: 0; }
+    .flow li { display: flex; align-items: center; flex-wrap: wrap; gap: .22rem .48rem; }
+    .flow li + li { margin-top: .55rem; }
+    .flow span { border: 1px solid var(--line); background: var(--paper); border-radius: .3rem; padding: .18rem .42rem; }
+    .flow b { color: var(--accent); }
+    .ref { color: var(--muted); font-size: .9rem; }
+    .checklist li { padding-inline-start: .12rem; }
+    footer { padding: 0 1.4rem 1.75rem; color: var(--muted); font-size: .9rem; }
+    @media (max-width: 760px) {
+      .hero { padding: 2.2rem 1rem 1.8rem; }
+      .hero-inner { padding: 0; }
+      .layout { grid-template-columns: minmax(0, 1fr); padding: .85rem .8rem 1.25rem; gap: .8rem; }
+      nav { position: static; padding: .5rem .7rem; }
+      nav ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem .65rem; }
+      nav li + li { margin: 0; }
+    }
+    @media print {
+      @page { margin: 15mm; }
+      body, .hero, main, figure { background: white; color: #111; }
+      .hero, .hero-inner, .layout, main, footer { padding: 0; margin: 0; max-width: none; border: 0; }
+      .hero { margin-bottom: 1.5rem; }
+      .hero :is(p, h1) { color: #111; }
+      .layout { display: block; }
+      nav { display: none; }
+      section + section { padding-top: 1rem; margin-top: 1rem; }
+      h2, h3 { break-after: avoid; }
+      tr, pre, figure { break-inside: avoid; }
+      pre { background: white; color: #111; border: 1px solid #bec9cd; white-space: pre-wrap; overflow-wrap: anywhere; }
+      pre code { overflow-wrap: anywhere; }
+      .table-scroll { overflow: visible; }
+      footer { margin-top: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero" id="top">
+    <div class="hero-inner">
+      <p class="project">湖北汇远思诚工程咨询有限公司</p>
+      <h1>官网与管理后台宝塔部署手册</h1>
+      <p>用宝塔 Linux 面板托管 Nuxt 官网及 API，通过 Nginx 发布 Vue 管理后台，并把内容、附件和账号保存在同一份持久化 SQLite 数据库。</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav aria-label="目录">
+      <h2>目录</h2>
+      <ul>
+        <li><a href="#overview">部署结构</a></li>
+        <li><a href="#build">准备与构建</a></li>
+        <li><a href="#dns">域名解析</a></li>
+        <li><a href="#node">启动官网和 API</a></li>
+        <li><a href="#admin">部署后台与转发 API</a></li>
+        <li><a href="#account">首次登录和重置密码</a></li>
+        <li><a href="#verify">HTTPS 与上线验收</a></li>
+        <li><a href="#troubleshoot">常见问题</a></li>
+        <li><a href="#maintenance">更新、备份和恢复</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <section id="overview" aria-labelledby="overview-heading">
+        <h2 id="overview-heading">部署结构</h2>
+        <p>以下以同一台服务器为例。把 <code>example.com</code>、项目目录和数据目录替换成实际值。官网也可以直接用主域名。</p>
+        <div class="table-scroll">
+          <table aria-label="部署项目、访问地址和目录对应表">
+            <thead><tr><th scope="col">用途</th><th scope="col">宝塔类型</th><th scope="col">示例域名或路径</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">官网和 CMS 接口</th><td>Node 项目</td><td><code>web.example.com</code> → <code>127.0.0.1:9000</code></td></tr>
+              <tr><th scope="row">管理后台页面</th><td>HTML 项目</td><td><code>admin.example.com</code> → <code>apps/admin/dist</code></td></tr>
+              <tr><th scope="row">项目源码</th><td>服务器目录</td><td><code>/www/wwwroot/jinbiao</code></td></tr>
+              <tr><th scope="row">数据库及运行配置</th><td>独立持久化目录</td><td><code>/www/wwwdata/jinbiao/</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figure>
+          <figcaption>浏览器请求的去向</figcaption>
+          <ul class="flow">
+            <li><span>官网请求</span><b aria-hidden="true">→</b><span>Nginx</span><b aria-hidden="true">→</b><span>Nuxt 官网及 API</span><b aria-hidden="true">→</b><span>SQLite</span></li>
+            <li><span>后台页面</span><b aria-hidden="true">→</b><span>Nginx</span><b aria-hidden="true">→</b><span>Vue 静态文件</span></li>
+            <li><span>后台 <code>/api/</code> 请求</span><b aria-hidden="true">→</b><span>同域 Nginx 反代</span><b aria-hidden="true">→</b><span>同一个 Nuxt 服务</span><b aria-hidden="true">→</b><span>同一份 SQLite</span></li>
+          </ul>
+        </figure>
+        <p>后台浏览器请求自己的域名，例如 <code>https://admin.example.com/api/auth/login</code>。Nginx 在服务器内部转发到 <code>http://127.0.0.1:9000/api/auth/login</code>，让会话 Cookie 留在后台同域。发布操作写入 SQLite，官网随后通过公开 API 读取已发布内容，发布时无需重新构建。</p>
+      </section>
+
+      <section id="build" aria-labelledby="build-heading">
+        <h2 id="build-heading">1. 准备服务器并构建</h2>
+        <ol>
+          <li>在宝塔「软件商店」安装 Nginx。在「网站 → Node 项目 → Node 版本管理器」安装 Node.js 22.19 或更新的 22.x，并设为「命令行版本」。重新打开宝塔终端。</li>
+          <li>用 Git 克隆或用宝塔文件管理器上传项目到 <code>/www/wwwroot/jinbiao</code>。源码、<code>pnpm-workspace.yaml</code> 和 <code>pnpm-lock.yaml</code> 应来自同一版本。私有仓库可以配置 <a href="https://docs.github.com/zh/authentication/connecting-to-github-with-ssh/managing-deploy-keys#deploy-keys">GitHub 只读部署密钥</a>。</li>
+          <li>在终端进入项目根目录，安装 pnpm 并构建两端。</li>
+        </ol>
+        <pre><code>cd /www/wwwroot/jinbiao
+node -v
+npm -v
+npm install -g pnpm@10.33.0
+pnpm -v
+pnpm install --frozen-lockfile
+pnpm --filter @jinbiao/web build
+pnpm --filter @jinbiao/admin build</code></pre>
+        <p>构建完成后，官网入口在 <code>apps/web/.output/server/index.mjs</code>，后台入口在 <code>apps/admin/dist/index.html</code>。后台构建使用默认的 <code>/api</code> 前缀。正式运行使用这两份构建产物。</p>
+        <p class="ref"><a href="https://docs.bt.cn/user-guide/site/nodejs/">宝塔 Node 项目管理</a> · <a href="https://nuxt.com/docs/4.x/getting-started/deployment">Nuxt 生产部署</a></p>
+      </section>
+
+      <section id="dns" aria-labelledby="dns-heading">
+        <h2 id="dns-heading">2. 添加域名解析</h2>
+        <p>在域名当前托管的 DNS 服务商控制台找到主域名，添加两条 <code>A</code> 记录。记录值填云服务器公网 IPv4，线路和 TTL 使用默认值。</p>
+        <div class="table-scroll">
+          <table aria-label="官网和后台的 DNS 记录">
+            <thead><tr><th scope="col">主机记录</th><th scope="col">记录类型</th><th scope="col">记录值</th><th scope="col">完整域名</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>web</code></th><td><code>A</code></td><td>服务器公网 IPv4</td><td><code>web.example.com</code></td></tr>
+              <tr><th scope="row"><code>admin</code></th><td><code>A</code></td><td>同一个公网 IPv4</td><td><code>admin.example.com</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>如果官网使用 <code>example.com</code>，第一条主机记录填写 <code>@</code>，宝塔官网绑定域名也填 <code>example.com</code>。添加后可以用 <code>dig</code> 或 <code>nslookup</code> 核对结果。</p>
+        <pre><code>dig +short web.example.com A
+dig +short admin.example.com A</code></pre>
+        <p class="ref"><a href="https://www.tencentcloud.com/zh/document/product/1295/77014">DNS 主机记录和记录值</a></p>
+      </section>
+
+      <section id="node" aria-labelledby="node-heading">
+        <h2 id="node-heading">3. 启动官网和 CMS API</h2>
+        <h3>创建数据目录和配置文件</h3>
+        <p>以 <code>root</code> 在服务器创建目录，供宝塔 Node 运行用户 <code>www</code> 读写。若面板配置了其他运行用户，下文的 <code>www</code> 使用实际账号。</p>
+        <pre><code>install -d -m 0700 -o www -g "$(id -gn www)" /www/wwwdata/jinbiao</code></pre>
+        <p>用宝塔文件管理器在该目录新建 <code>runtime.env</code>，填入以下配置。<code>NUXT_ADMIN_ORIGINS</code> 使用后台的实际 HTTPS 来源，包含协议和域名。</p>
+        <pre><code>NODE_ENV=production
+NITRO_HOST=127.0.0.1
+NITRO_PORT=9000
+NUXT_CMS_DATABASE_PATH=/www/wwwdata/jinbiao/cms.sqlite
+NUXT_ADMIN_ORIGINS=https://admin.example.com</code></pre>
+        <pre><code>chown www:"$(id -gn www)" /www/wwwdata/jinbiao/runtime.env
+chmod 600 /www/wwwdata/jinbiao/runtime.env</code></pre>
+        <p class="note notice"><strong>首次上线的数据选择。</strong> 全新站点使用空路径，让服务创建新的 SQLite 文件。本机已有内容、附件或账号时，先用 SQLite 在线备份生成快照，然后在首次启动前把快照导入数据目录，设为 <code>www</code> 可读写。当前仓库里跟踪了 SQLite 及 WAL/SHM 文件，线上部署统一使用 <code>NUXT_CMS_DATABASE_PATH</code> 指向的持久化文件。</p>
+        <h3>在宝塔创建 Node 项目</h3>
+        <div class="table-scroll">
+          <table aria-label="宝塔 Node 项目配置">
+            <thead><tr><th scope="col">面板字段</th><th scope="col">填写值</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">项目类型</th><td>默认项目</td></tr>
+              <tr><th scope="row">项目目录</th><td><code>/www/wwwroot/jinbiao</code></td></tr>
+              <tr><th scope="row">Node 版本</th><td>已安装的 22.x，最低 22.19</td></tr>
+              <tr><th scope="row">运行用户</th><td><code>www</code></td></tr>
+              <tr><th scope="row">项目端口</th><td><code>9000</code>，供 Nginx 内部转发</td></tr>
+              <tr><th scope="row">绑定域名</th><td><code>web.example.com</code></td></tr>
+              <tr><th scope="row">启动选项</th><td>自定义启动命令</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <pre><code>node --env-file=/www/wwwdata/jinbiao/runtime.env apps/web/.output/server/index.mjs</code></pre>
+        <p>开启外网映射和开机自启。确认项目运行后，在服务器终端检查本机 API，正常情况下返回 JSON，并在首次访问时初始化数据表。</p>
+        <pre><code>curl --fail http://127.0.0.1:9000/api/public/portal</code></pre>
+        <p class="ref"><a href="https://docs.bt.cn/user-guide/site/nodejs/">宝塔 Node 项目的自定义命令与外网映射</a></p>
+      </section>
+
+      <section id="admin" aria-labelledby="admin-heading">
+        <h2 id="admin-heading">4. 部署后台并转发接口</h2>
+        <ol>
+          <li>在「网站 → HTML 项目」添加站点，域名填 <code>admin.example.com</code>，站点根目录填 <code>/www/wwwroot/jinbiao/apps/admin/dist</code>。该目录应已有 <code>index.html</code> 和 <code>assets/</code>。</li>
+          <li>打开后台站点的「设置 → 配置文件」。在站点已有的 <code>server</code> 块内加入下方规则。如果已经有同路径的 <code>location</code>，编辑原有规则，确保每条路径只定义一次。保存面板生成的其他配置。</li>
+        </ol>
+        <pre><code>location ^~ /api/ {
+    proxy_pass http://127.0.0.1:9000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_cache off;
+    client_max_body_size 10m;
+}
+
+location ^~ /images/ {
+    proxy_pass http://127.0.0.1:9000;
+}
+
+location / {
+    try_files $uri $uri/ /index.html;
+}</code></pre>
+        <ul>
+          <li><code>/api/</code> 将登录、保存、发布和附件请求交给 Nuxt。<code>proxy_pass</code> 的端口后直接写分号，以保留完整的 <code>/api/</code> 路径。<code>X-Forwarded-Proto</code> 让应用识别浏览器使用的 HTTPS。</li>
+          <li><code>/images/</code> 从官网服务读取项目内置图片。后台上传的附件由 <code>/api/media/</code> 提供。</li>
+          <li><code>try_files</code> 让 <code>/login</code>、<code>/dashboard</code> 等前端路由直接打开或刷新时回到后台入口。API 请求走单独的规则。</li>
+          <li>Nginx 允许最多 10MB 的 API 请求体，项目自身的单文件限制仍为 8MB。</li>
+        </ul>
+        <p>保存后确认宝塔的配置检查通过并生效。若通过终端修改配置文件，可先使用面板安装的 Nginx 执行配置检查，再在宝塔重载 Nginx。</p>
+        <p class="ref"><a href="https://docs.bt.cn/user-guide/site/html/">宝塔 HTML 项目</a> · <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass">Nginx 转发路径规则</a></p>
+      </section>
+
+      <section id="account" aria-labelledby="account-heading">
+        <h2 id="account-heading">5. 初始化后台账号和密码</h2>
+        <p>新库的默认管理员用户名为 <code>admin</code>。迁移了已有数据库时，继续使用原账号和密码。管理员密码在 SQLite 中以哈希保存，忘记密码时可通过服务器命令重设。</p>
+        <h3>已经执行过 <code>pnpm run setup:admin</code></h3>
+        <ol>
+          <li>在宝塔「文件」里打开 <code>/www/wwwroot/jinbiao/apps/web/.env</code>。如果看不到，开启显示隐藏文件。</li>
+          <li>把其中的 <code>NUXT_ADMIN_USERNAME</code>（如存在）和 <code>NUXT_ADMIN_PASSWORD</code> 配置行复制到 <code>/www/wwwdata/jinbiao/runtime.env</code>。替换同名配置，保留数据库路径、端口和后台来源。</li>
+          <li>在宝塔重启官网的 Node 项目，使生产进程载入配置。HTTPS 配好后打开后台域名的 <code>/login</code>，用刚复制的账号和密码登录。</li>
+        </ol>
+        <p class="note"><strong>为何执行了初始化还会报错。</strong> <code>setup:admin</code> 生成的是 <code>apps/web/.env</code>，上面的生产命令读取的是 <code>runtime.env</code>。当数据库还没有管理员、且运行进程没收到 <code>NUXT_ADMIN_PASSWORD</code> 时，登录 API 返回 503 和「尚未初始化管理员」。复制变量并重启即可，构建产物可以继续使用。</p>
+        <p>首次登录成功后，凭据已经写入 SQLite。此时可以从服务器上的配置文件里移除明文 <code>NUXT_ADMIN_PASSWORD</code>，再重启 Node 项目。</p>
+        <h3>直接设置新库密码，或重设已有密码</h3>
+        <p>先启动官网并访问一次本机的 <code>/api/public/portal</code>，确保 CMS 数据库已创建。然后在交互式服务器终端运行下面的命令。示例假定当前终端以 <code>root</code> 登录。</p>
+        <pre><code>cd /www/wwwroot/jinbiao
+runuser -u www -- "$(command -v node)" scripts/reset-admin.mjs \
+  --database /www/wwwdata/jinbiao/cms.sqlite</code></pre>
+        <p>输入两次 12 至 200 个字符的新密码，输入时终端不会回显。命令写入配置对应的数据库，撤销最高管理员已有会话，完成后可以直接重新登录。若使用其他数据库路径，按 <code>runtime.env</code> 的实际值调整 <code>--database</code>。</p>
+        <p>如果此前由 <code>root</code> 执行 <code>setup:admin</code> 创建了仅自己可读的 <code>apps/web/.env</code>，上述命令可能提示读取该文件时权限不足。确认运行用户后，可将这个文件的所有者改为 <code>www</code> 并保留 <code>600</code> 权限，然后重试。也可以沿用上面的复制配置方案。</p>
+      </section>
+
+      <section id="verify" aria-labelledby="verify-heading">
+        <h2 id="verify-heading">6. 开启 HTTPS 并验收</h2>
+        <ol class="checklist">
+          <li>确认两个域名解析到服务器公网 IPv4，云安全组和服务器防火墙允许网站的 <code>80</code>、<code>443</code> 端口。<code>9000</code> 保持回环监听。</li>
+          <li>分别进入官网和后台站点的「SSL」，申请包含对应域名的证书。两站均可通过 HTTPS 访问后，开启强制 HTTPS。</li>
+          <li>访问 <code>https://web.example.com/</code> 确认官网打开。分别访问两个域名下的 <code>/api/public/portal</code>，应得到 JSON。后台域名也返回 JSON，表明同域反代已经接通。</li>
+          <li>访问 <code>https://admin.example.com/login</code> 登录，在后台工作台刷新一次页面，确认路由回退正常。</li>
+          <li>在可见栏目中保存一条测试草稿，确认官网看不到它。发布后刷新官网，确认内容出现。若需要验证附件，顺便上传一份小文件，再从已发布页面打开。</li>
+        </ol>
+        <pre><code>curl --fail --silent --show-error https://web.example.com/api/public/portal
+curl --fail --silent --show-error https://admin.example.com/api/public/portal</code></pre>
+        <p class="ref"><a href="https://docs.bt.cn/user-guide/site/php/site-config/ssl/">宝塔网站 SSL 证书部署</a></p>
+      </section>
+
+      <section id="troubleshoot" aria-labelledby="troubleshoot-heading">
+        <h2 id="troubleshoot-heading">7. 常见问题</h2>
+        <div class="table-scroll">
+          <table aria-label="故障表现、原因及处理">
+            <thead><tr><th scope="col">看到的现象</th><th scope="col">检查与处理</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>npm: command not found</code></th><td>在宝塔 Node 版本管理器设定「命令行版本」，重开终端。面板常用安装目录可用 <code>find /www/server/nodejs -maxdepth 4 -path '*/bin/node' -print</code> 检查；必要时把输出对应的 <code>bin</code> 目录加入当前终端的 <code>PATH</code>。</td></tr>
+              <tr><th scope="row"><code>ERR_PNPM_NO_LOCKFILE</code></th><td>在含有 <code>package.json</code> 的项目根目录补齐同一版本的 <code>pnpm-lock.yaml</code>。如果 <code>git ls-tree --name-only HEAD -- pnpm-lock.yaml</code> 有输出，可用 <code>git restore --source=HEAD -- pnpm-lock.yaml</code> 恢复缺失文件，再执行 <code>pnpm install --frozen-lockfile</code>。</td></tr>
+              <tr><th scope="row">域名解析失败或证书申请失败</th><td>用 <code>dig</code> 确认记录已经生效，检查站点绑定的完整域名。文件验证还需要公网可以访问 HTTP 的 <code>80</code> 端口。</td></tr>
+              <tr><th scope="row">访问官网或 API 返回 502</th><td>先在服务器请求 <code>http://127.0.0.1:9000/api/public/portal</code>。如果本机也失败，检查 Node 项目日志、启动命令、Node 版本、环境文件读取权限和监听端口。</td></tr>
+              <tr><th scope="row">后台刷新子页面 404，或接口返回 HTML</th><td>刷新 404 时检查后台的根目录和 <code>try_files</code>。如果 <code>/api/public/portal</code> 返回后台 HTML，检查 <code>/api/</code> 是否进入单独的反代规则，以及 <code>proxy_pass</code> 是否保留了原始路径。</td></tr>
+              <tr><th scope="row">503「尚未初始化管理员」</th><td>确认生产进程读取的环境文件含有初始化密码并重启，或对实际 SQLite 文件执行密码设置命令。参见<a href="#account">账号初始化</a>。</td></tr>
+              <tr><th scope="row">403「请求来源不受信任」</th><td>核对 <code>NUXT_ADMIN_ORIGINS</code> 和浏览器里的实际来源（协议、主机和非默认端口）。核对 HTTPS 和转发头。修改运行配置后重启 Node 项目。</td></tr>
+              <tr><th scope="row">413 或附件上传失败</th><td>检查后台 <code>/api/</code> 的 <code>client_max_body_size</code>，同时确认单个文件在项目支持的 8MB 内。</td></tr>
+              <tr><th scope="row">SQLite 无法打开或写入</th><td>检查 <code>NUXT_CMS_DATABASE_PATH</code>。Node 运行用户要能写数据库文件和所在目录，以便 SQLite 创建 WAL 和 SHM 文件。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="maintenance" aria-labelledby="maintenance-heading">
+        <h2 id="maintenance-heading">8. 更新、备份和恢复</h2>
+        <h3>备份线上数据</h3>
+        <p>SQLite 包含文章、设置、附件和后台账号。服务运行时，使用 SQLite 在线备份生成一致快照。以下命令使用服务器的 <code>sqlite3</code> 命令行工具，以 <code>root</code> 执行，并将备份留在非公开目录。</p>
+        <pre><code>install -d -m 0700 /root/jinbiao-backups
+umask 077
+sqlite3 /www/wwwdata/jinbiao/cms.sqlite \
+  ".backup /root/jinbiao-backups/cms-$(date +%F-%H%M%S).sqlite"</code></pre>
+        <p>从本机迁移时，用同样的 <code>.backup</code> 方法从本机数据库导出独立快照。已有线上数据库需要恢复时，先停 Node 项目并备份现有数据库，再用验证过的快照恢复到 <code>NUXT_CMS_DATABASE_PATH</code>。确认旧库的 WAL 和 SHM 已随旧库一起移走或已正常清理，检查新库及目录权限，再启动服务并检查登录和内容。</p>
+        <h3>发布代码更新</h3>
+        <p>先备份数据库。通过 Git 部署时，在服务器项目根目录运行下列命令，构建完成后在宝塔重启 Node 项目。后台站点继续从原来的 <code>dist</code> 目录提供静态文件。更新后重做<a href="#verify">上线验收</a>中的接口和登录检查。</p>
+        <pre><code>cd /www/wwwroot/jinbiao
+git pull --ff-only
+pnpm install --frozen-lockfile
+pnpm --filter @jinbiao/web build
+pnpm --filter @jinbiao/admin build</code></pre>
+        <p class="ref"><a href="https://sqlite.org/backup.html">SQLite 在线备份</a></p>
+      </section>
+    </main>
+  </div>
+
+  <footer><a href="#top">返回顶部</a></footer>
+</body>
+</html>
